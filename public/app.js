@@ -210,6 +210,32 @@ function cancelButton(job,admin=false){
     await refresh();
   });
 }
+function transferRow(j){
+  const {el,info,actions}=row(j.title,j.source+' · '+bytes(j.size));
+  showProgress(info,j);
+  releaseTitle(info,j);
+  if(j.queue){
+    info.append(node('span','Your queue #'+j.queue.position,'meta'));
+    for(const dir of ['up','down']){
+      const neighbor=j.queue[dir];
+      if(!neighbor)continue;
+      actions.append(action('Move '+dir,async()=>{
+        await api('/api/jobs/'+j.id+'/move?'+new URLSearchParams({direction:dir,neighbor}),'POST');
+        await refresh();
+      }));
+    }
+  }
+  if(j.canCancel)actions.append(cancelButton(j));
+  if(j.autoRetry && ['tracking','submitting','recovering'].includes(j.state))actions.append(action('Stop auto-retry',async()=>{await api('/api/jobs/'+j.id+'/stop-alternates','POST');await refresh();}));
+  if(j.state==='failed' && ['missing_articles','bad_nzb','stalled'].includes(j.failureKind))actions.append(action('Try alternate postings',async()=>{await api('/api/jobs/'+j.id+'/alternates','POST');await refresh();},'primary'));
+  if(j.state==='failed')actions.append(action('Find another release',()=>findAlternative(j)));
+  if(j.state==='ready' && !activeSaves.has(j.id))actions.append(action('Save to device',()=>save(j),'primary'),action('Copy personal link',()=>copyLink(j)),action('Share for 15 minutes',()=>share(j)));
+  if(j.state==='delivered' && !activeSaves.has(j.id)){
+    actions.append(action('I saved it',async()=>{await confirmSaved(j.id);notice('Removing the server copy.');await refresh();},'primary'),
+      action('Download again',async()=>{await api('/api/jobs/'+j.id+'/retry','POST');await refresh();}));
+  }
+  return el;
+}
 function drawJobs(){
   const shown=onTransfers()?jobs:jobs.slice(0,3);
   const receiveJob=received && jobs.find(j=>j.id===received.id);
@@ -217,38 +243,51 @@ function drawJobs(){
   if(version===renderedJobs)return;
   renderedJobs=version;
   if(receiveJob){$('receive-progress').replaceChildren();showProgress($('receive-progress'),receiveJob);}
-  $('jobs').replaceChildren(...shown.map(j=>{
-    const {el,info,actions}=row(j.title,j.source+' · '+bytes(j.size));
-    showProgress(info,j);
-    releaseTitle(info,j);
-    if(j.queue){
-      info.append(node('span','Your queue #'+j.queue.position,'meta'));
-      for(const dir of ['up','down']){
-        const neighbor=j.queue[dir];
-        if(!neighbor)continue;
-        actions.append(action('Move '+dir,async()=>{
-          await api('/api/jobs/'+j.id+'/move?'+new URLSearchParams({direction:dir,neighbor}),'POST');
-          await refresh();
-        }));
-      }
-    }
-    if(j.canCancel)actions.append(cancelButton(j));
-    if(j.autoRetry && ['tracking','submitting','recovering'].includes(j.state))actions.append(action('Stop auto-retry',async()=>{await api('/api/jobs/'+j.id+'/stop-alternates','POST');await refresh();}));
-    if(j.state==='failed' && ['missing_articles','bad_nzb','stalled'].includes(j.failureKind))actions.append(action('Try alternate postings',async()=>{await api('/api/jobs/'+j.id+'/alternates','POST');await refresh();},'primary'));
-    if(j.state==='failed')actions.append(action('Find another release',()=>findAlternative(j)));
-    if(j.state==='ready' && !activeSaves.has(j.id))actions.append(action('Save to device',()=>save(j),'primary'),action('Copy personal link',()=>copyLink(j)),action('Share for 15 minutes',()=>share(j)));
-    if(j.state==='delivered' && !activeSaves.has(j.id)){
-      actions.append(action('I saved it',async()=>{await confirmSaved(j.id);notice('Removing the server copy.');await refresh();},'primary'),
-        action('Download again',async()=>{await api('/api/jobs/'+j.id+'/retry','POST');await refresh();}));
-    }
-    return el;
-  }));
-  if(!shown.length)$('jobs').append(empty('No transfers yet','Queue a release from search. Your downloads will appear here.','tray'));
+  $('jobs').replaceChildren(...shown.map(transferRow));
+  $('jobs').hidden=!shown.length && $('show-failed').checked;
+  if(!shown.length)$('jobs').append(empty('No transfers to show','Queue a release from search or show failed transfers.','tray'));
   $('viewall').hidden=onTransfers() || !jobs.length;
 }
+
+const failureCursors=[null];
+let nextFailures=null,failureRequest=0,renderedFailures='';
+async function loadFailures(){
+  if(!$('show-failed').checked || $('transfers').hidden)return;
+  const sequence=++failureRequest,before=failureCursors.at(-1);
+  const data=await api('/api/jobs/failed'+(before?'?before='+encodeURIComponent(before):''));
+  if(sequence!==failureRequest || !$('show-failed').checked)return;
+  nextFailures=data.next;
+  const version=JSON.stringify([before,data]);
+  if(renderedFailures!==version){
+    renderedFailures=version;
+    $('failed-jobs').replaceChildren(...data.jobs.map(transferRow));
+    if(!data.jobs.length)$('failed-jobs').append(node('p',before?'No older failed transfers.':'No failed transfers.','placeholder'));
+  }
+  $('failure-pages').hidden=failureCursors.length===1 && !nextFailures;
+  $('failure-page').textContent='Page '+failureCursors.length;
+  $('newer-failures').disabled=failureCursors.length===1;
+  $('older-failures').disabled=!nextFailures;
+}
+function updateFailures(){
+  nextFailures=null;
+  $('newer-failures').disabled=true;$('older-failures').disabled=true;
+  loadFailures().catch(err=>notice(err.message));
+}
+$('show-failed').checked=false;
+$('show-failed').onchange=()=>{
+  ++failureRequest;
+  failureCursors.splice(1);renderedFailures='';
+  $('failure-history').hidden=!$('show-failed').checked;
+  $('jobs').hidden=!jobs.length && $('show-failed').checked;
+  $('failed-jobs').replaceChildren(node('p','Loading failed transfers...','placeholder'));
+  $('failure-pages').hidden=true;
+  updateFailures();
+};
+$('older-failures').onclick=()=>{if(nextFailures){failureCursors.push(nextFailures);updateFailures();}};
+$('newer-failures').onclick=()=>{if(failureCursors.length>1){failureCursors.pop();updateFailures();}};
 const refreshAdmin=adminPanel({$,node,bytes,states,showProgress,api,notice,cancelButton});
 const onAdmin=()=>user?.admin && !linkToken && ['#admin','#admin-settings'].includes(location.hash);
-async function refresh(){if(!user?.name || pollBusy)return;pollBusy=true;try{if(onAdmin()){await refreshAdmin();}else{jobs=await api('/api/jobs');drawJobs();}}finally{pollBusy=false;}}
+async function refresh(){if(!user?.name || pollBusy)return;pollBusy=true;try{if(onAdmin()){await refreshAdmin();}else{jobs=await api('/api/jobs?failed=hide');drawJobs();await loadFailures();}}finally{pollBusy=false;}}
 function view(){
   const full=onTransfers(),admin=onAdmin();$('admin').hidden=!admin;$('nav-admin').hidden=!user?.admin;document.body.classList.toggle('page-transfers',full);
   const settings=admin && location.hash==='#admin-settings';

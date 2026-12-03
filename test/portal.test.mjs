@@ -133,6 +133,27 @@ test('admin stall settings remove only the continuously stalled queue head and b
   assert.ok(app.db.prepare("SELECT 1 FROM failed_nzbs WHERE kind='posting' AND identity='first'").get());
   assert.equal(app.db.prepare("SELECT 1 FROM failed_nzbs WHERE identity='second'").get(),undefined);
 });
+test('transfers hide failures before the result limit and page through all visible failures for one owner',async t=>{
+  const {app,call}=await setup(t);
+  const add=app.db.prepare("INSERT INTO jobs(id,owner,title,source,created,state) VALUES(?,?,?,'Index',?,?)");
+  const insert=(owner,title,state)=>{const id=randomUUID();add.run(id,owner,title,Date.now(),state);return id;};
+  const good=insert('sam','Collected download','collected');
+  const retry=insert('sam','Searching for alternate','recovering');
+  const expected=Array.from({length:115},(_,i)=>insert('sam','Failure '+i,'failed')).reverse();
+  insert('sam','XXX content','failed');
+  const foreign=insert('alex','Private history','failed');
+  const get=async url=>(await call(url,'GET','sam')).json();
+  assert.deepEqual((await get('/api/jobs?failed=hide')).map(j=>j.id),[retry,good]);
+  let cursor=null;const seen=[];
+  do{
+    const page=await get('/api/jobs/failed'+(cursor?'?before='+cursor:''));
+    assert.ok(page.jobs.length<=25);
+    seen.push(...page.jobs.map(j=>j.id));cursor=page.next;
+  }while(cursor);
+  assert.deepEqual(seen,expected);
+  assert.equal((await call('/api/jobs/failed?before='+foreign,'GET','sam')).status,400);
+  assert.equal((await call('/api/jobs/failed','GET','nobody')).status,401);
+});
 test('users exchange only their own waiting slots and an interrupted exchange resumes',async t=>{
   const queue=[];
   let moves=0;

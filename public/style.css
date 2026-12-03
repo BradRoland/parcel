@@ -143,6 +143,12 @@ main{flex:1;padding-block:52px 64px}h1,h2,p{margin:0}h1{font-size:clamp(2.45rem,
 .release-facts dt{color:var(--muted)}.release-facts dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}#release-action:not(:empty){margin-top:18px}
 
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.failed-toggle { display:inline-flex; align-items:center; gap:6px; font-size:.9rem; color:var(--muted); cursor:pointer; }
+.failed-toggle input { accent-color:var(--green); }
+#transfers > .section-head { flex-wrap:wrap; }
+#failure-history { margin-top:24px; }
+#failure-heading { margin:0 0 10px; font-size:1.05rem; }
+#failed-jobs { background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
 .search-workspace { padding:14px 0 34px; border-bottom:1px solid var(--line); }
 .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:10px; }
 .activity-breakdown { margin:0 0 32px; }

@@ -32,7 +32,16 @@
 </select></label></div></div><label class="retry-choice"><input id="auto-alternates" type="checkbox" checked> Try another posting if a download fails</label><div id="list"></div></section>
 </section>
 <section id="receive" hidden><h1>Collect your file.</h1><p id="receive-name"></p><div id="receive-progress"></div><button class="primary" id="save">Save to device</button></section>
-<section id="transfers" hidden><div class="section-head"><h2 id="transfertitle">Recent transfers</h2><a href="#transfers" id="viewall">View all</a></div><div id="jobs"></div></section>
+<section id="transfers" hidden>
+  <div class="section-head"><h2 id="transfertitle">Recent transfers</h2>
+    <div class="result-tools"><label class="failed-toggle"><input id="show-failed" type="checkbox" aria-controls="failure-history"> Show failed transfers</label><a href="#transfers" id="viewall">View all</a></div>
+  </div>
+  <div id="jobs"></div>
+  <section id="failure-history" aria-labelledby="failure-heading" hidden>
+    <h3 id="failure-heading">Failed transfers</h3><div id="failed-jobs"></div>
+    <div class="pager" id="failure-pages" hidden><button type="button" class="small" id="newer-failures">Newer</button><span id="failure-page"></span><button type="button" class="small" id="older-failures">Older</button></div>
+  </section>
+</section>
 <section id="admin" hidden><div class="workspace-heading"><h1>Administration</h1><nav class="section-nav" aria-label="Administration"><a id="activity-tab" href="#admin">Activity</a><a id="settings-tab" href="#admin-settings">Settings</a></nav></div>
 <div id="admin-activity"><div id="metrics" class="metrics"></div>
 <details class="activity-breakdown"><summary>More activity totals</summary><div id="more-metrics" class="metrics"></div></details>

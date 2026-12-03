@@ -267,12 +267,29 @@ export async function makeApp(config, services = new MediaServices(config), mono
       }
       if (route==='/api/jobs' && method==='GET') {
         audit.observe(req,user,'presence');
-        const jobs=stmt('SELECT '+fields+" FROM jobs WHERE owner=? ORDER BY (state IN ('collected','failed','expired','canceled')),created DESC LIMIT 100").all(user.owner);
+        const filter=url.searchParams.get('failed')==='hide'?" AND state<>'failed'":'';
+        const jobs=stmt('SELECT '+fields+" FROM jobs WHERE owner=?"+filter+" ORDER BY (state IN ('collected','failed','expired','canceled')),created DESC LIMIT 100").all(user.owner);
         const visible=audit.blocksAdult()?jobs.filter(job=>!releaseIsAdult(job)):jobs;
         const positions=new Map((await queue.list(user.owner)).map(row=>[row.id,row]));
         for(const job of visible){decorate(job);if(positions.has(job.id))job.queue=positions.get(job.id);}
         visible.sort((a,b)=>(a.queue?.position ?? Infinity)-(b.queue?.position ?? Infinity));
         return json(res,visible);
+      }
+      if(route==='/api/jobs/failed' && method==='GET'){
+        const before=url.searchParams.get('before');
+        const anchor=before?stmt('SELECT rowid AS position FROM jobs WHERE id=? AND owner=?').get(before,user.owner):null;
+        if(before && !anchor)throw problem(400,'Refresh the failed transfer list.');
+        const rows=stmt('SELECT '+fields+" FROM jobs WHERE owner=? AND state='failed' AND rowid<? ORDER BY rowid DESC")
+          .iterate(user.owner,anchor?.position ?? Number.MAX_SAFE_INTEGER);
+        const jobs=[];
+        let next=null;
+        const filterAdult=audit.blocksAdult();
+        for(const job of rows){
+          if(filterAdult && releaseIsAdult(job))continue;
+          if(jobs.length===25){next=jobs.at(-1).id;break;}
+          decorate(job);jobs.push(job);
+        }
+        return json(res,{jobs,next});
       }
       if(route==='/api/admin' && method==='GET'){
         if(!admin)throw problem(403,'Administrator access required.');
