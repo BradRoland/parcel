@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="Parcel">
+  <path fill="#235d48" stroke="#c6d6c6" stroke-width=".8" d="
+    M2 2h4a2 2 0 0 0 4 0h4a2 2 0 0 0 4 0h4a2 2 0 0 0 4 0h4a2 2 0 0 0 4 0h4
+    v4a2 2 0 0 0 0 4v4a2 2 0 0 0 0 4v4a2 2 0 0 0 0 4v4a2 2 0 0 0 0 4v4
+    h-4a2 2 0 0 0-4 0h-4a2 2 0 0 0-4 0h-4a2 2 0 0 0-4 0h-4a2 2 0 0 0-4 0H2
+    v-4a2 2 0 0 0 0-4v-4a2 2 0 0 0 0-4v-4a2 2 0 0 0 0-4v-4a2 2 0 0 0 0-4Z"/>
+  <path fill="#fff8df" fill-rule="evenodd" d="
+    M10 9h12c5.5 0 8.5 2.7 8.5 7.1 0 4.7-3.6 7.9-9.6 7.9h-2.7v3.8l3.7.8V31H10v-2.4l2.6-.8V12.1l-2.6-.7z
+    M18.2 12.4v8.1h2.4c3 0 4.5-1.7 4.5-4.3 0-2.4-1.5-3.8-4.2-3.8z"/>
+</svg>

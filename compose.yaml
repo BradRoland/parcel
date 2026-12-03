@@ -1,0 +1,42 @@
+services:
+  parcel:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    user: "${PARCEL_UID:-1000}:${PARCEL_GID:-1000}"
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${HOST_PORT:-8780}:8780"
+    environment:
+      PARCEL_ADMIN_OWNER: ${PARCEL_ADMIN_OWNER:-}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
+      PARCEL_TUNNEL_HOST: ${PARCEL_TUNNEL_HOST:-}
+      PUBLIC_URL: ${PUBLIC_URL:?Set the HTTPS portal origin}
+      AUTHENTIK_ISSUER: ${AUTHENTIK_ISSUER:?Set the application issuer}
+      AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID:?Set the client ID}
+      AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET:?Set the client secret}
+      PROWLARR_URL: ${PROWLARR_URL:?Set the internal Prowlarr URL}
+      PROWLARR_API_KEY: ${PROWLARR_API_KEY:?Set the Prowlarr API key}
+      RADARR_URL: ${RADARR_URL:-}
+      RADARR_API_KEY: ${RADARR_API_KEY:-}
+      SONARR_URL: ${SONARR_URL:-}
+      SONARR_API_KEY: ${SONARR_API_KEY:-}
+      SAB_URL: ${SAB_URL:?Set the internal SABnzbd URL}
+      SAB_API_KEY: ${SAB_API_KEY:?Set the full SABnzbd API key}
+      SAB_CATEGORY: ${SAB_CATEGORY:-parcel}
+      SAB_CATEGORY_PATH: ${SAB_CATEGORY_PATH:?Set the completed category path as seen by SABnzbd}
+    volumes:
+      - type: bind
+        source: ${HOST_CATEGORY_PATH:?Set the dedicated completed folder on the Docker host}
+        target: /completed
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOST_STATE_PATH:?Set the private Parcel database directory}
+        target: /state
+        bind:
+          create_host_path: false
+

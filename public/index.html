@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f8f5"><title>Parcel · Download workspace</title><link rel="icon" href="/mark.svg"><script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.5 4.5"/></symbol>
+<symbol id="i-tray" viewBox="0 0 24 24"><path d="M3 14 6.5 5h11l3.5 9v5H3zM3 14h5l2 3h4l2-3h5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h4"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-7.5 14-7.5 14 0"/></symbol>
+</defs></svg>
+<header><div class="bar"><a class="brand" href="/" aria-label="Parcel home"><img src="/mark.svg" alt="">Parcel</a>
+<nav hidden><a href="#search" id="nav-search"><svg><use href="#i-search"/></svg>Search</a><a href="#transfers" id="nav-transfers"><svg><use href="#i-tray"/></svg>Transfers</a><a href="#admin" id="nav-admin" hidden>Admin</a></nav>
+<label class="theme-control"><span>Theme</span><select id="theme" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<details id="account" hidden><summary><svg><use href="#i-user"/></svg><span id="username"></span></summary><form method="post" action="/logout"><button>Sign out</button></form></details></div></header>
+<main>
+<div id="notice" role="status" hidden></div>
+<section id="welcome" hidden><div class="login-mark"><img src="/mark.svg" alt=""></div><h1>Your download workspace.</h1><p>Sign in to search the indexers and collect files on your device.</p><a class="primary" id="login" href="/login">Sign in with Authentik</a></section>
+<section id="search" hidden>
+<div class="search-workspace"><h1>Search releases</h1>
+<div class="search-controls">
+<div class="category-field"><label class="sr-only" for="category">Category</label><select id="category" form="searchform"><option value="all">All categories</option></select></div>
+<form id="searchform" role="search"><svg><use href="#i-search"/></svg><input id="query" type="search" required maxlength="180" aria-label="Search releases" placeholder="Search by title or keyword" autocomplete="off"><kbd>/</kbd><button class="primary" id="searchbutton">Search</button></form>
+</div></div>
+<section id="results" hidden><div class="section-head"><h2>Search results</h2><div class="result-tools"><span id="matches"></span><label id="incomplete-filter" hidden><input type="checkbox" id="show-incomplete"> Show blocklisted NZBs</label><label id="result-sort" hidden>Sort by
+<select id="result-order">
+  <option value="original">Original order</option>
+  <option value="age-asc">Newest first</option><option value="age-desc">Oldest first</option>
+  <option value="size-asc">Smallest first</option><option value="size-desc">Largest first</option>
+  <option value="grabs-desc">Most grabs first</option><option value="grabs-asc">Fewest grabs first</option>
+  <option value="title-asc">Title (A&ndash;Z)</option><option value="title-desc">Title (Z&ndash;A)</option>
+  <option value="indexer-asc">Indexer (A&ndash;Z)</option><option value="category-asc">Category (A&ndash;Z)</option>
+</select></label></div></div><label class="retry-choice"><input id="auto-alternates" type="checkbox" checked> Try another posting if a download fails</label><div id="list"></div></section>
+</section>
+<section id="receive" hidden><h1>Collect your file.</h1><p id="receive-name"></p><div id="receive-progress"></div><button class="primary" id="save">Save to device</button></section>
+<section id="transfers" hidden><div class="section-head"><h2 id="transfertitle">Recent transfers</h2><a href="#transfers" id="viewall">View all</a></div><div id="jobs"></div></section>
+<section id="admin" hidden><div class="workspace-heading"><h1>Administration</h1><nav class="section-nav" aria-label="Administration"><a id="activity-tab" href="#admin">Activity</a><a id="settings-tab" href="#admin-settings">Settings</a></nav></div>
+<div id="admin-activity"><div id="metrics" class="metrics"></div>
+<details class="activity-breakdown"><summary>More activity totals</summary><div id="more-metrics" class="metrics"></div></details>
+<div class="section-head"><h2>Transfers</h2><select id="job-filter" aria-label="Filter transfers"><option value="all">All transfers</option><option value="active">In progress</option><option value="waiting">Awaiting collection</option><option value="collected">Collected</option><option value="expired">Auto-deleted</option><option value="canceled">Canceled</option><option value="failed">Failed</option></select></div>
+<div id="admin-jobs" class="admin-panel"></div><div class="pager"><button id="jobs-prev" class="small">Previous</button><span id="job-page"></span><button id="jobs-next" class="small">Next</button></div>
+<div class="section-head"><h2>Visitors</h2><span>Past 30 days</span></div><div class="admin-panel scroll"><table><thead><tr><th>Account</th><th>IP address</th><th>Source</th><th>Last seen</th><th>Page views</th><th>Searches</th></tr></thead><tbody id="visits"></tbody></table></div><div class="pager"><button id="vis-prev" class="small">Previous</button><span id="vis-page"></span><button id="vis-next" class="small">Next</button></div>
+</div><div id="admin-settings" hidden><section class="admin-panel retention"><h2>Content filtering</h2><form id="content-form"><label><input id="block-adult" type="checkbox"> Block adult (XXX) content</label> <button class="primary">Save filter</button></form><p id="content-status" role="status"></p></section>
+<section class="admin-panel retention"><h2>Stalled downloads</h2><p>Remove and blocklist a Parcel download at the front of the SABnzbd queue if it stops making progress. Set to 0 to turn this off.</p>
+<form id="stall-form"><label for="stall-minutes">No progress for</label> <input id="stall-minutes" type="number" min="0" max="1440" step="1" required> minutes <button class="primary">Save timeout</button></form><p id="stall-status" role="status"></p></section>
+<section class="admin-panel retention"><h2>File retention</h2><p>Automatically remove uncollected files after they become ready. Changes apply to newly completed transfers.</p>
+<form id="retention-form"><label for="retention-days">Keep files for</label> <input id="retention-days" type="number" min="1" max="30" step="1" required> days <button class="primary">Save setting</button></form><span id="retention-status" role="status"></span></section></div></section>
+<dialog id="release-dialog" aria-labelledby="release-name"><form method="dialog"><button class="secondary">Close</button></form><h2 id="release-name"></h2><div id="release-facts"></div><div id="release-action"></div></dialog>
+<noscript>Enable JavaScript to search and collect downloads.</noscript></main>
+<footer><span><img src="/mark.svg" alt="">Parcel</span><span id="footnote">Private download workspace</span></footer></body></html>
+
